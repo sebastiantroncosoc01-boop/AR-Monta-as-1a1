@@ -51,7 +51,6 @@
     .info-box strong {
       display: block;
       font-size: 15px;
-      line-height: 1.2;
     }
 
     .info-box span {
@@ -62,41 +61,34 @@
       line-height: 1.3;
     }
 
-    /* Indicador de carga centrado */
-    .indicador-carga {
+    /* Botón flotante para devolver escala 1:1 (visible en WebXR / Android) */
+    .controles-escala {
       position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      background: rgba(31, 35, 40, 0.92);
-      color: #ffffff;
-      padding: 14px 20px;
-      border-radius: 10px;
-      border: 1px solid #f2b705;
-      font-size: 14px;
-      font-weight: 600;
+      top: 96px;
+      right: 14px;
       display: flex;
-      align-items: center;
-      gap: 10px;
-      z-index: 15;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.25);
-      pointer-events: none;
-      transition: opacity 0.25s ease;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 25;
     }
-    .indicador-carga.oculto {
-      opacity: 0;
-      visibility: hidden;
+
+    .btn-escala {
+      background: rgba(31, 35, 40, 0.94);
+      color: #f2b705;
+      border: 2px solid #f2b705;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.28);
+      transition: transform 0.15s ease, background 0.2s ease;
     }
-    .spinner {
-      width: 18px;
-      height: 18px;
-      border: 3px solid rgba(242, 183, 5, 0.3);
-      border-top-color: #f2b705;
-      border-radius: 50%;
-      animation: girar 0.8s linear infinite;
-    }
-    @keyframes girar {
-      to { transform: rotate(360deg); }
+
+    .btn-escala:active {
+      transform: scale(0.96);
+      background: #f2b705;
+      color: #1f2328;
     }
 
     /* Botón principal para lanzar AR */
@@ -118,7 +110,7 @@
       white-space: nowrap;
     }
 
-    /* Selector inferior de las 3 montañas (funciona fuera y dentro de WebXR en Android) */
+    /* Selector inferior de las 3 montañas */
     .menu-montanas {
       position: absolute;
       bottom: 24px;
@@ -143,7 +135,6 @@
       font-size: 13px;
       cursor: pointer;
       box-shadow: 0 4px 8px rgba(0,0,0,0.25);
-      transition: all 0.2s ease;
     }
 
     .btn-tiempo.activo {
@@ -158,38 +149,36 @@
   <div class="barra-superior">
     <div class="info-box">
       <strong id="titulo-montana">Acopio Bagazo · 24 Horas</strong>
-      <span>Apunta al suelo abierto a 5-10 m antes de abrir AR · 1 dedo desliza en piso, 2 dedos giran</span>
+      <span>Pellizca para encoger y ubicar · Pulsa "Escala 1:1" (o doble toque en iOS) para tamaño real</span>
     </div>
   </div>
 
-  <div id="loader-ar" class="indicador-carga">
-    <div class="spinner"></div>
-    <span id="texto-carga">Cargando montaña 24h...</span>
-  </div>
-
+  <!-- ar-scale="auto" permite encoger/agrandar con 2 dedos en iOS y Android -->
   <model-viewer
     id="visor-bagazo"
     src="assets/MontanaBagazoDia1.glb"
-    reveal="auto"
-    loading="eager"
+    scale="1 1 1"
     ar
     ar-modes="webxr scene-viewer quick-look"
-    ar-scale="fixed"
+    ar-scale="auto"
     ar-placement="floor"
     camera-controls
     touch-action="pan-y"
-    camera-orbit="0deg 70deg 105%"
-    min-camera-orbit="auto 10deg auto"
-    max-camera-orbit="auto 88deg auto"
     shadow-intensity="1"
     shadow-softness="0.8"
     alt="Montaña de bagazo en escala 1:1">
 
+    <!-- Botón para restaurar el tamaño real 1:1 en cualquier momento -->
+    <div class="controles-escala">
+      <button id="btn-reset-escala" class="btn-escala" onclick="restaurarEscalaReal()">
+        ↺ Escala 1:1
+      </button>
+    </div>
+
     <button slot="ar-button" class="boton-ar-nativo">
-      Ver en AR (Escala 1:1)
+      Ver en AR
     </button>
 
-    <!-- Selector visible tanto en vista previa como dentro de AR WebXR -->
     <div class="menu-montanas">
       <button id="btn-24h" class="btn-tiempo activo" onclick="seleccionarMontana('24h')">24 Horas</button>
       <button id="btn-7d" class="btn-tiempo" onclick="seleccionarMontana('7d')">7 Días</button>
@@ -199,65 +188,13 @@
 
   <script>
     const MONTANAS = {
-      '24h': {
-        archivo: 'assets/MontañasBagazoDia1.glb',
-        titulo: 'Acopio Bagazo · 24 Horas',
-        carga: 'Cargando montaña 24h...'
-      },
-      '7d': {
-        archivo: 'assets/MontañasBagazodia7.glb',
-        titulo: 'Acopio Bagazo · 7 Días',
-        carga: 'Cargando montaña 7 días...'
-      },
-      '30d': {
-        archivo: 'assets/MontañasBagazodia30.glb',
-        titulo: 'Acopio Bagazo · 30 Días',
-        carga: 'Cargando montaña 30 días...'
-      }
+      '24h': { archivo: 'assets/MontanaBagazoDia1.glb', titulo: 'Acopio Bagazo · 24 Horas' },
+      '7d':  { archivo: 'assets/MontañasBagazodia7.glb',  titulo: 'Acopio Bagazo · 7 Días' },
+      '30d': { archivo: 'assets/MontañasBagazodia30.glb', titulo: 'Acopio Bagazo · 30 Días' }
     };
 
     const visor = document.getElementById('visor-bagazo');
     const titulo = document.getElementById('titulo-montana');
-    const loader = document.getElementById('loader-ar');
-    const textoCarga = document.getElementById('texto-carga');
+    const btnReset = document.getElementById('btn-reset-escala');
 
-    function mostrarCarga(msg) {
-      textoCarga.textContent = msg;
-      loader.classList.remove('oculto');
-    }
-
-    function ocultarCarga() {
-      loader.classList.add('oculto');
-    }
-
-    visor.addEventListener('progress', (e) => {
-      const pct = Math.round(e.detail.totalProgress * 100);
-      if (pct < 100) {
-        mostrarCarga(`Cargando modelo... ${pct}%`);
-      } else {
-        ocultarCarga();
-      }
-    });
-
-    visor.addEventListener('load', ocultarCarga);
-    visor.addEventListener('error', () => {
-      textoCarga.textContent = 'Error: verifica el nombre del .glb en assets/';
-    });
-
-    function seleccionarMontana(tipo) {
-      const datos = MONTANAS[tipo];
-      if (!datos) return;
-
-      mostrarCarga(datos.carga);
-      visor.src = datos.archivo;
-      titulo.textContent = datos.titulo;
-
-      document.querySelectorAll('.btn-tiempo').forEach((btn) => {
-        btn.classList.remove('activo');
-      });
-      document.getElementById(`btn-${tipo}`).classList.add('activo');
-    }
-  </script>
-
-</body>
-</html>
+    function restaurarEscalaReal()
