@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Acopio de Bagazo AR · Escala 1:1</title>
+
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1efe9;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    model-viewer {
+      width: 100%;
+      height: 100%;
+      --poster-color: transparent;
+    }
+
+    /* Tarjeta superior informativa */
+    .barra-superior {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .info-box {
+      pointer-events: auto;
+      background: rgba(31, 35, 40, 0.92);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border-left: 4px solid #f2b705;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+      text-align: center;
+      max-width: 92vw;
+    }
+
+    .info-box strong {
+      display: block;
+      font-size: 15px;
+      line-height: 1.2;
+    }
+
+    .info-box span {
+      display: block;
+      font-size: 12px;
+      color: #d0d7de;
+      margin-top: 3px;
+    }
+
+    /* Indicador de carga centrado */
+    .indicador-carga {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(31, 35, 40, 0.92);
+      color: #ffffff;
+      padding: 14px 20px;
+      border-radius: 10px;
+      border: 1px solid #f2b705;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 15;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .indicador-carga.oculto {
+      opacity: 0;
+      visibility: hidden;
+    }
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 3px solid rgba(242, 183, 5, 0.3);
+      border-top-color: #f2b705;
+      border-radius: 50%;
+      animation: girar 0.8s linear infinite;
+    }
+    @keyframes girar {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Botón principal para lanzar la cámara AR nativa (iOS ARKit / Android ARCore) */
+    .boton-ar-nativo {
+      position: absolute;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #f2b705;
+      color: #1f2328;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 24px;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+      cursor: pointer;
+      z-index: 25;
+      white-space: nowrap;
+    }
+
+    /* Selector inferior de las 3 montañas */
+    .menu-montanas {
+      position: absolute;
+      bottom: 24px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 14px;
+      z-index: 20;
+    }
+
+    .btn-tiempo {
+      flex: 1;
+      max-width: 120px;
+      padding: 12px 10px;
+      background: #1f2328;
+      color: #ffffff;
+      border: 2px solid #444c56;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.25);
+      transition: all 0.2s ease;
+    }
+
+    .btn-tiempo.activo {
+      background: #f2b705;
+      color: #1f2328;
+      border-color: #f2b705;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="barra-superior">
+    <div class="info-box">
+      <strong id="titulo-montana">Acopio Bagazo · 24 Horas</strong>
+      <span>Escala real 1:1 · Selecciona el tiempo y abre Realidad Aumentada</span>
+    </div>
+  </div>
+
+  <div id="loader-ar" class="indicador-carga">
+    <div class="spinner"></div>
+    <span id="texto-carga">Cargando montaña 24h...</span>
+  </div>
+
+  <model-viewer
+    id="visor-bagazo"
+    src="assets/MontanaBagazoDia1.glb"
+    reveal="auto"
+    loading="eager"
+    ar
+    ar-modes="webxr scene-viewer quick-look"
+    ar-scale="fixed"
+    ar-placement="floor"
+    camera-controls
+    touch-action="pan-y"
+    shadow-intensity="1"
+    shadow-softness="0.8"
+    alt="Montaña de bagazo en escala 1:1">
+
+    <button slot="ar-button" class="boton-ar-nativo">
+      Ver en AR (Escala 1:1)
+    </button>
+  </model-viewer>
+
+  <!-- Selector previo para elegir qué montaña ver en AR -->
+  <div class="menu-montanas">
+    <button id="btn-24h" class="btn-tiempo activo" onclick="seleccionarMontana('24h')">24 Horas</button>
+    <button id="btn-7d" class="btn-tiempo" onclick="seleccionarMontana('7d')">7 Días</button>
+    <button id="btn-30d" class="btn-tiempo" onclick="seleccionarMontana('30d')">30 Días</button>
+  </div>
+
+  <script>
+    const MONTANAS = {
+      '24h': {
+        archivo: 'assets/MontanaBagazoDia1.glb',
+        titulo: 'Acopio Bagazo · 24 Horas',
+        carga: 'Cargando montaña 24h...'
+      },
+      '7d': {
+        archivo: 'assets/MontañasBagazodia7.glb',
+        titulo: 'Acopio Bagazo · 7 Días',
+        carga: 'Cargando montaña 7 días...'
+      },
+      '30d': {
+        archivo: 'assets/MontañasBagazodia30.glb',
+        titulo: 'Acopio Bagazo · 30 Días',
+        carga: 'Cargando montaña 30 días...'
+      }
+    };
+
+    const visor = document.getElementById('visor-bagazo');
+    const titulo = document.getElementById('titulo-montana');
+    const loader = document.getElementById('loader-ar');
+    const textoCarga = document.getElementById('texto-carga');
+
+    function mostrarCarga(msg) {
+      textoCarga.textContent = msg;
+      loader.classList.remove('oculto');
+    }
+
+    function ocultarCarga() {
+      loader.classList.add('oculto');
+    }
+
+    visor.addEventListener('progress', (e) => {
+      const pct = Math.round(e.detail.totalProgress * 100);
+      if (pct < 100) {
+        mostrarCarga(`Cargando modelo... ${pct}%`);
+      } else {
+        ocultarCarga();
+      }
+    });
+
+    visor.addEventListener('load', ocultarCarga);
+    visor.addEventListener('error', () => {
+      textoCarga.textContent = 'Error: verifica el nombre del .glb en assets/';
+    });
+
+    function seleccionarMontana(tipo) {
+      const datos = MONTANAS[tipo];
+      if (!datos) return;
+
+      mostrarCarga(datos.carga);
+      visor.src = datos.archivo;
+      titulo.textContent = datos.titulo;
+
+      document.querySelectorAll('.btn-tiempo').forEach((btn) => {
+        btn.classList.remove('activo');
+      });
+      document.getElementById(`btn-${tipo}`).classList.add('activo');
+    }
+  </script>
+
+</body>
+</html>
